@@ -1,0 +1,124 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private authenticated learner profile with PII restricted strictly to the owner.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "email": { "type": "string", "format": "email", "minLength": 3, "maxLength": 254 },
+        "displayName": { "type": "string", "maxLength": 100 },
+        "photoURL": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "photoURL", "createdAt", "updatedAt"]
+    },
+    "UserPreferences": {
+      "title": "UserPreferences",
+      "description": "Cross-device synced PhysicaLive display, language, landscape, and narrator settings.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "theme": { "type": "string", "enum": ["light", "dark"] },
+        "language": { "type": "string", "enum": ["en", "hi", "dual"] },
+        "landscapeMode": { "type": "string", "enum": ["auto", "force-portrait", "force-landscape"] },
+        "narratorEngineMode": { "type": "string", "enum": ["auto", "local"] },
+        "narratorVoice": { "type": "string", "enum": ["Kore", "Puck", "Charon", "Fenrir", "Zephyr"] },
+        "narratorLang": { "type": "string", "enum": ["auto", "en", "hi"] },
+        "narratorRate": { "type": "number", "minimum": 0.75, "maximum": 1.5 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid",
+        "theme",
+        "language",
+        "landscapeMode",
+        "narratorEngineMode",
+        "narratorVoice",
+        "narratorLang",
+        "narratorRate",
+        "updatedAt"
+      ]
+    },
+    "CustomLab": {
+      "title": "CustomLab",
+      "description": "User-generated AI custom physics simulation saved for cross-device sync.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "titleEn": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "titleHi": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "formulaDisplay": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "visualTemplate": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "blueprintJson": { "type": "string", "minLength": 2, "maxLength": 16000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "uid",
+        "titleEn",
+        "titleHi",
+        "formulaDisplay",
+        "visualTemplate",
+        "blueprintJson",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Bookmark": {
+      "title": "Bookmark",
+      "description": "Bookmarked physics chapter or simulation for rapid revision.",
+      "type": "object",
+      "properties": {
+        "simId": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "titleEn": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "titleHi": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "chapterId": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["simId", "uid", "titleEn", "titleHi", "chapterId", "createdAt"]
+    },
+    "QuizRecord": {
+      "title": "QuizRecord",
+      "description": "Completed practice quiz or Airforce X-Group CBT score record.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "mode": { "type": "string", "enum": ["practice", "airforce"] },
+        "chapterId": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "score": { "type": "integer", "minimum": 0, "maximum": 200 },
+        "total": { "type": "integer", "minimum": 1, "maximum": 200 },
+        "accuracy": { "type": "number", "minimum": 0, "maximum": 100 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "uid", "mode", "chapterId", "score", "total", "accuracy", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/private/profile": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-only private user profile storing PII (email, displayName, photoURL)."
+    },
+    "/users/{userId}/settings/preferences": {
+      "schema": { "$ref": "#/entities/UserPreferences" },
+      "description": "Owner-only synced PhysicaLive display, language, and narrator preferences."
+    },
+    "/users/{userId}/customLabs/{labId}": {
+      "schema": { "$ref": "#/entities/CustomLab" },
+      "description": "Owner-only custom AI-generated physics simulations."
+    },
+    "/users/{userId}/bookmarks/{bookmarkId}": {
+      "schema": { "$ref": "#/entities/Bookmark" },
+      "description": "Owner-only bookmarked simulations for quick exam revision."
+    },
+    "/users/{userId}/quizProgress/{recordId}": {
+      "schema": { "$ref": "#/entities/QuizRecord" },
+      "description": "Owner-only quiz and Airforce CBT score history."
+    }
+  }
+}

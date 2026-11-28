@@ -1,0 +1,176 @@
+rules_version = '2';
+
+// PhysicaLive Firestore Security Rules — Strictly Per-User Owner Isolation
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Default-Deny Catch-All (Pillar 1)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core Identity & Format Helpers
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9._-]+$');
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+    }
+
+    function isStringInRange(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    // Entity Validators (Pillar 5)
+    function isValidUserProfile(data, userId) {
+      return data.uid == userId
+        && isStringInRange(data.email, 3, 254)
+        && isStringInRange(data.displayName, 0, 100)
+        && isStringInRange(data.photoURL, 0, 500)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPreferences(data, userId) {
+      return data.uid == userId
+        && data.theme in ['light', 'dark']
+        && data.language in ['en', 'hi', 'dual']
+        && data.landscapeMode in ['auto', 'force-portrait', 'force-landscape']
+        && data.narratorEngineMode in ['auto', 'local']
+        && data.narratorVoice in ['Kore', 'Puck', 'Charon', 'Fenrir', 'Zephyr']
+        && data.narratorLang in ['auto', 'en', 'hi']
+        && data.narratorRate is number
+        && data.narratorRate >= 0.75
+        && data.narratorRate <= 1.5
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCustomLab(data, userId, labId) {
+      return data.id == labId
+        && data.uid == userId
+        && isStringInRange(data.titleEn, 1, 120)
+        && isStringInRange(data.titleHi, 1, 160)
+        && isStringInRange(data.formulaDisplay, 1, 160)
+        && isStringInRange(data.visualTemplate, 1, 40)
+        && isStringInRange(data.blueprintJson, 2, 16000)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBookmark(data, userId, bookmarkId) {
+      return data.simId == bookmarkId
+        && data.uid == userId
+        && isStringInRange(data.simId, 1, 80)
+        && isStringInRange(data.titleEn, 1, 120)
+        && isStringInRange(data.titleHi, 1, 160)
+        && isStringInRange(data.chapterId, 1, 80)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidQuizRecord(data, userId, recordId) {
+      return data.id == recordId
+        && data.uid == userId
+        && data.mode in ['practice', 'airforce']
+        && isStringInRange(data.chapterId, 1, 80)
+        && data.score is int
+        && data.score >= 0
+        && data.score <= 200
+        && data.total is int
+        && data.total >= 1
+        && data.total <= 200
+        && data.score <= data.total
+        && data.accuracy is number
+        && data.accuracy >= 0
+        && data.accuracy <= 100
+        && data.createdAt is timestamp;
+    }
+
+    // 1. Private User Profile (PII strictly owner-only)
+    match /users/{userId}/private/profile {
+      allow get: if isOwner(userId);
+      allow list: if false;
+      allow create: if isOwner(userId)
+        && request.resource.data.keys().hasAll(['uid', 'email', 'displayName', 'photoURL', 'createdAt', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['uid', 'email', 'displayName', 'photoURL', 'createdAt', 'updatedAt'])
+        && isValidUserProfile(request.resource.data, userId)
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+      allow update: if isOwner(userId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['email', 'displayName', 'photoURL', 'updatedAt'])
+        && isValidUserProfile(request.resource.data, userId)
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if isOwner(userId);
+    }
+
+    // 2. Synced User Preferences
+    match /users/{userId}/settings/preferences {
+      allow get: if isOwner(userId);
+      allow list: if false;
+      allow create: if isOwner(userId)
+        && request.resource.data.keys().hasAll(['uid', 'theme', 'language', 'landscapeMode', 'narratorEngineMode', 'narratorVoice', 'narratorLang', 'narratorRate', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['uid', 'theme', 'language', 'landscapeMode', 'narratorEngineMode', 'narratorVoice', 'narratorLang', 'narratorRate', 'updatedAt'])
+        && isValidPreferences(request.resource.data, userId)
+        && request.resource.data.updatedAt == request.time;
+      allow update: if isOwner(userId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['theme', 'language', 'landscapeMode', 'narratorEngineMode', 'narratorVoice', 'narratorLang', 'narratorRate', 'updatedAt'])
+        && isValidPreferences(request.resource.data, userId)
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if isOwner(userId);
+    }
+
+    // 3. Saved Custom AI Labs
+    match /users/{userId}/customLabs/{labId} {
+      allow get, list: if isOwner(userId);
+      allow create: if isOwner(userId)
+        && isValidId(labId)
+        && request.resource.data.keys().hasAll(['id', 'uid', 'titleEn', 'titleHi', 'formulaDisplay', 'visualTemplate', 'blueprintJson', 'createdAt', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['id', 'uid', 'titleEn', 'titleHi', 'formulaDisplay', 'visualTemplate', 'blueprintJson', 'createdAt', 'updatedAt'])
+        && isValidCustomLab(request.resource.data, userId, labId)
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+      allow update: if isOwner(userId)
+        && isValidId(labId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['titleEn', 'titleHi', 'formulaDisplay', 'visualTemplate', 'blueprintJson', 'updatedAt'])
+        && isValidCustomLab(request.resource.data, userId, labId)
+        && request.resource.data.id == resource.data.id
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if isOwner(userId) && isValidId(labId);
+    }
+
+    // 4. Simulation Bookmarks
+    match /users/{userId}/bookmarks/{bookmarkId} {
+      allow get, list: if isOwner(userId);
+      allow create: if isOwner(userId)
+        && isValidId(bookmarkId)
+        && request.resource.data.keys().hasAll(['simId', 'uid', 'titleEn', 'titleHi', 'chapterId', 'createdAt'])
+        && request.resource.data.keys().hasOnly(['simId', 'uid', 'titleEn', 'titleHi', 'chapterId', 'createdAt'])
+        && isValidBookmark(request.resource.data, userId, bookmarkId)
+        && request.resource.data.createdAt == request.time;
+      allow update: if false;
+      allow delete: if isOwner(userId) && isValidId(bookmarkId);
+    }
+
+    // 5. Quiz & Airforce CBT Progress Records (append-only or owner-deletable)
+    match /users/{userId}/quizProgress/{recordId} {
+      allow get, list: if isOwner(userId);
+      allow create: if isOwner(userId)
+        && isValidId(recordId)
+        && request.resource.data.keys().hasAll(['id', 'uid', 'mode', 'chapterId', 'score', 'total', 'accuracy', 'createdAt'])
+        && request.resource.data.keys().hasOnly(['id', 'uid', 'mode', 'chapterId', 'score', 'total', 'accuracy', 'createdAt'])
+        && isValidQuizRecord(request.resource.data, userId, recordId)
+        && request.resource.data.createdAt == request.time;
+      allow update: if false;
+      allow delete: if isOwner(userId) && isValidId(recordId);
+    }
+  }
+}

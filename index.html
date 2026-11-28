@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>MechaniLive — Interactive Mechanical Engineering Formula Simulator & Exam Hub</title>
+    <meta
+      name="description"
+      content="High-contrast Black & White offline-ready installable phone app and bilingual (English & Hindi) Mechanical Engineering formula live simulation lab with 10 core subjects, 2D/3D mechanical rigs, procedural audio, derivations, AI Custom Formula Lab, and RVUNL JE, GATE ME, SSC JE & RRB JE exam hub."
+    />
+    <meta name="theme-color" content="#ffffff" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="MechaniLive" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <meta property="og:title" content="MechaniLive — Interactive Mechanical Engineering Formula Simulator" />
+    <meta
+      property="og:description"
+      content="Turn 10 core Mechanical Engineering subjects into 60fps 2D/3D live simulations with procedural sounds, board derivations, AI custom formula lab, and RVUNL JE / GATE / SSC JE / RRB JE mocks."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,500..700;1,9..40,500..600&family=IBM+Plex+Mono:wght@500;600;700&family=Noto+Sans+Devanagari:wght@500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('mechanilive_bw_polarity') || localStorage.getItem('physicalive_bw_polarity');
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (saved === 'dark') {
+            document.documentElement.classList.add('dark');
+            if (meta) meta.setAttribute('content', '#000000');
+          } else {
+            document.documentElement.classList.remove('dark');
+            if (meta) meta.setAttribute('content', '#ffffff');
+          }
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body class="bg-white text-black dark:bg-black dark:text-white antialiased selection:bg-black selection:text-white dark:selection:bg-white dark:selection:text-black">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

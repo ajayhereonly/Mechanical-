@@ -1,0 +1,6 @@
+{
+  "name": "MechaniLive",
+  "description": "Interactive bilingual (English & Hindi) Mechanical Engineering formula live simulation lab across 10 core subjects with 2D/3D mechanical rigs, procedural audio, derivations, AI custom formula lab, and RVUNL JE, GATE ME, SSC JE & RRB JE exam hub.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
